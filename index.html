@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>防詐冷靜鎖 ScamShield TW</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;background:#f6f7fb;color:#17202b}
+.wrap{max-width:720px;margin:auto;padding:16px 16px 48px}h1{font-size:28px;margin:8px 0}h2{font-size:19px;margin:22px 0 10px}
+.sub{color:#5b6b7d;line-height:1.6}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:12px;border:1px solid #cfd8e3;border-radius:10px;font-size:16px;background:#fff}
+button{background:#2456e6;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;width:100%;margin-top:14px;cursor:pointer}
+button.ghost{background:#e8edf7;color:#2456e6}button.small{width:auto;padding:8px 12px;font-size:14px;margin:4px 4px 0 0}
+.row{display:flex;gap:10px}.row>*{flex:1}.tag{display:inline-block;background:#eef2ff;color:#2456e6;border-radius:999px;padding:4px 10px;font-size:13px;margin:2px}
+.meter{height:18px;background:#e5e9f0;border-radius:999px;overflow:hidden}.meter>i{display:block;height:100%;background:linear-gradient(90deg,#2eaf5f,#f5b301,#e33);transition:.4s}
+.big{font-size:40px;font-weight:800}.item{border-top:1px solid #edf0f5;padding:12px 0}.muted{color:#6b7a8d;font-size:14px;line-height:1.6}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #edf0f5}.check input{width:22px;height:22px;flex:none}
+a{color:#2456e6}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e6ebf2;padding:9px 6px;text-align:left;vertical-align:top}
+.hero{border-radius:20px;padding:22px;color:#fff}.hero .sub{color:rgba(255,255,255,.9)}
+pre{white-space:pre-wrap;background:#101826;color:#d7e3ff;padding:14px;border-radius:12px;overflow:auto;font-size:13px;line-height:1.6}
+.step{display:flex;gap:12px}.num{flex:none;width:34px;height:34px;border-radius:50%;background:#2456e6;color:#fff;display:grid;place-items:center;font-weight:800}
+</style></head>
+<body><div class="wrap"><div class="hero" style="background:linear-gradient(135deg,#b91c1c,#7c2d12)"><h1>🛡️ 防詐冷靜鎖</h1><p class='sub'>貼上可疑訊息，30 秒看懂紅旗；高風險就啟用冷靜鎖，先停、再查、打 165。</p></div>
+<div class="card"><h2>貼上可疑訊息，馬上快篩</h2>
+<p class="muted">把簡訊、LINE、FB/Threads 廣告文案或連結貼進來，本機規則即時比對假投資、假冒機構、假客服話術。不上傳、不需註冊。</p>
+<textarea id="txt" rows="5" placeholder="例如：保證獲利、穩賺不賠，加 LINE 老師帶單…"></textarea>
+<div><button class="small ghost" onclick="ex(0)">範例：假投資</button><button class="small ghost" onclick="ex(1)">範例：假冒檢警</button><button class="small ghost" onclick="ex(2)">範例：正常訊息</button></div>
+<button onclick="analyze()">開始檢測</button>
+<div id="result"></div></div>
+<div class="card"><h2>冷靜鎖（Claude 提出的差異化）</h2>
+<p class="muted">偵測到高風險時啟用 24 小時冷靜鎖：先不匯款，把結果傳給家人確認，靠時間差打斷詐團的緊迫感。</p>
+<div id="lock"></div><button class="ghost" onclick="startLock()">啟用 24 小時冷靜鎖</button>
+<button class="ghost" onclick="copyShare()">複製警示文字，傳給家人</button></div>
+<div class="card"><h2>打給 165 前自查清單</h2><div id="checks"></div>
+<p class="muted">懷疑被騙：先停、再查、撥 <b>165</b> 反詐騙諮詢專線。檢警不會要求監管財產、不會要你解除定存或交付金融卡。</p></div>
+<div class="card"><h2>檢測紀錄</h2><div id="hist" class="muted">尚無紀錄</div></div>
+
+<p class="muted">純前端 MVP：資料只存在你的手機瀏覽器（localStorage），不上傳。2026/12 三個 AI 協作專案之一。</p></div>
+<script>
+const rules=[
+[/保證獲利|穩賺|高報酬|月入|翻倍|帶單|老師帶|投資群組|出金|繳費.*出金/,30,'假投資話術：保證獲利／帶單／出金繳費'],
+[/檢察官|檢警|監管財產|偵查不公開|身分證.*冒用|涉及.*刑事|凍結帳戶/,30,'假冒機構／檢警：監管財產、偵查不公開'],
+[/客服|退款|重複扣款|解除分期|操作ATM|網路銀行.*密碼/,22,'假客服：退款／解除分期／要密碼'],
+[/加LINE|加 line|私訊|點擊連結|點此|限時|名額有限|立即|馬上匯款|不要告訴/,14,'導流與催促：加 LINE、限時、不要告訴家人'],
+[/https?:\/\/(?!.*(gov\.tw|165\.npa))[a-z0-9.-]+\.(xyz|top|click|vip|cc|io)/i,18,'可疑短網域連結'],
+[/匯款|轉帳|購買黃金|解除定存|出售股票|交付.*金融卡/,20,'要求金流動作：匯款／解定存／交卡']];
+const examples=['老師保證獲利，月入翻倍！名額有限，立即加LINE進投資群組，出金前需先繳保證金。','我是檢察官，你的身分證遭冒用涉及刑事案件，偵查不公開，請將財產交由監管，不要告訴家人。','媽，我週六回家吃飯，記得買青菜。'];
+let last=null;
+function ex(i){txt.value=examples[i];analyze()}
+function analyze(){const t=txt.value.trim();if(!t)return alert('請先貼上訊息');
+let score=0,hits=[];rules.forEach(r=>{if(r[0].test(t)){score+=r[1];hits.push(r[2])}});score=Math.min(100,score);
+const level=score>=50?'高風險：極可能是詐騙':score>=25?'中風險：先查證再行動':'低風險：未命中常見話術，仍保持警覺';
+last={score,level,hits,time:new Date().toLocaleString('zh-TW')};
+result.innerHTML=`<div class="item"><div class="big">${score} 分</div><b>${level}</b>
+<div class="meter"><i style="width:${score}%"></i></div>${hits.length?hits.map(h=>'<p>⚠️ '+h+'</p>').join(''):'<p>未命中紅旗規則。</p>'}
+<p class="muted">這是本機規則快篩，不是官方判定；不確定就撥 165。</p></div>`;
+const h=JSON.parse(localStorage.getItem('scamHist')||'[]');h.unshift(last);localStorage.setItem('scamHist',JSON.stringify(h.slice(0,10)));renderHist();}
+function renderHist(){const h=JSON.parse(localStorage.getItem('scamHist')||'[]');
+hist.innerHTML=h.length?h.map(x=>`<div class="item"><b>${x.score} 分</b> ${x.level}<br><span class="muted">${x.time}</span></div>`).join(''):'尚無紀錄'}
+const ck=['我沒有點連結、沒有加對方 LINE','我沒有提供帳號密碼、驗證碼','我先用官方電話／官網查證，不用對方給的號碼','我已告訴一位家人或朋友','需要時撥 165 查證'];
+checks.innerHTML=ck.map((c,i)=>`<label class="check"><input type="checkbox" onchange="localStorage.setItem('ck${''}'+${0},'')"><span>${c}</span></label>`).join('');
+function startLock(){localStorage.setItem('coldLock',Date.now()+864e5);renderLock()}
+function renderLock(){const end=+localStorage.getItem('coldLock')||0;const left=end-Date.now();
+lock.innerHTML=left>0?`<p><b>冷靜鎖啟用中</b>，剩餘約 ${Math.floor(left/36e5)} 小時 ${Math.floor(left%36e5/6e4)} 分。期間不匯款、不解定存，先讓家人看過。</p>`:'<p class="muted">目前未啟用。</p>'}
+function copyShare(){const s=last?`我收到一則可疑訊息，防詐快篩 ${last.score} 分（${last.level}）。紅旗：${last.hits.join('；')||'無'}。我先不匯款，你幫我看一下，我也會撥 165 查證。`:'我收到可疑訊息，先不匯款，幫我一起查證，也可撥 165。';
+navigator.clipboard.writeText(s).then(()=>alert('已複製，貼到 LINE 傳給家人'))}
+renderHist();renderLock();setInterval(renderLock,60000);
+</script></body></html>
